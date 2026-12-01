@@ -1,0 +1,13 @@
+[project]
+name = "empirical-dec"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "datasets>=5.2.0",
+    "ipykernel>=7.4.0",
+    "jupytext>=1.19.7",
+    "matplotlib>=3.11.2",
+    "pandas>=3.1.2",
+]
