@@ -1,3 +1,5 @@
 .venv/
 __pycache__/
 .ipynb_checkpoints/
+projects/llc/blog/
+node_modules/
