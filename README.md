@@ -6,8 +6,7 @@ Daily drills and projects for building empirical ML research skills. Each folder
 
 | Drill | Question |
 |---|---|
-| [day01](drills/day01/) | Exploring Anthropic/hh-rlhf: parsing, refusal rates by subset, bootstrap CIs |
-| [day01-length-drill](drills/day01-length-drill/) | Timed drill: do HH-RLHF raters prefer longer responses? |
+| [drill01](drills/drill01/) | Anthropic/hh-rlhf: parsing, refusal rates by subset, and a timed drill on whether raters prefer longer responses |
 
 ## Projects
 
