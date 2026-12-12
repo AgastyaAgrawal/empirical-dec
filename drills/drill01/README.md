@@ -1,7 +1,5 @@
 # Drill 01: Anthropic/hh-rlhf: do raters prefer longer responses?
 
-Run scripts from this folder.
+The concern is: Do the raters in RLHF prefer longer responses? If so, this is something the agent can Goodhart against. We must identify such biases. 
 
-- `explore.py`: parsing, filtering, features, refusal rates by subset with bootstrap CIs → `figures/refusal.png`
-- `length_drill.py`: length-preference analysis → `figures/length_by_subset.png`
-- `log.md`: running log kept during the experiment
+Data: So we get the data from Anthropic/hh-rlhf, where the there is a base model, and it is RLHF fine tune
