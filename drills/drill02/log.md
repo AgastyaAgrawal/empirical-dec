@@ -68,3 +68,14 @@ Overall MSE: untrained **1.140** vs predict-0 **1.019** — not equal, but exact
 **Passed:** loss 1.10 → 0.0026 (step 100) → 4e-8 (step 300) → ~1e-14 (float32 precision). Loop, loss, gradients and wiring work.
 Two blips (steps ~320 and ~1180, loss jumps up to ~1e-2–1e0, recovers in ~200–300 steps): Adam near zero loss — gradients ~0 make its second-moment estimate tiny, so one small gradient produces a large step. Harmless here.
 On the 10k eval set the memorised model scores 1.42 — *worse* than predict-0 (1.02), flat across positions; ridge averages 0.19. Memorising ≠ learning (`figures/overfit.png`). Train loss below the ridge floor isn't a contradiction: ridge is optimal on *new* sequences; here the model has memorised these 128 targets, noise included.
+
+## Step 8 — real training run
+
+`train.py`: `train(lr, width, seed, steps, ...)` — fresh batch of 64 each step, Adam lr 1e-3, width 64, 20k steps (~10 min CPU, ~33 steps/s). Eval on fixed 10k set every 200 steps; checkpoints every 2k steps + metrics in `checkpoints/main_*` (gitignored, 4.6 MB). Figure `figures/main.png` (log x-axis — linear axis hid the stage).
+
+- **Stage 1 (steps 0–~250): plateau at predict-0.** Eval 1.14 → 1.02 by step 200, and the step-200 per-position curve sits exactly on predict-0: model learned "output ≈ 0", ignores context.
+- **Sudden drop (~250–400):** eval 1.02 → 0.54. Starts using context — at step 400 positions 2–5 improve, later positions flat at ~0.45.
+- **Slow phase (400–20k):** 0.36 (1k) → 0.30 (3k) → 0.25 (10k) → **0.241** (20k). Still decreasing at 20k → undertrained.
+- **vs optimal at 20k:** near ridge at positions 1–3; gap grows with position — pos 16: 0.039 vs ridge 0.014 (≈2.7×). Model's hardest job is using *many* examples well.
+- Never below ridge ✓ (no leak). Train ≈ eval (fresh data → no overfitting) ✓.
+- Odd: small uptick at position 16 at intermediate steps. Not explained.
