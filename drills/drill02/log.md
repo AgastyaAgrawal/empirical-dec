@@ -20,4 +20,14 @@ Fixed $d = 4$, $n = 16$ pairs per sequence (`data.py`).
 
 **figures/data.png:** $y$ isn't Gaussian (the dot product $w^\top x$ has a Bessel-type density, plus noise) — expected. The interesting part: the scale of $y$ varies a lot between sequences, since each has its own $w$. That's what makes training interesting — the model must infer each rule from context.
 
-We have now analysed the data, and it seems good. 
+We have now analysed the data, and it seems good.
+
+## An update 
+
+I am going to be doing more this drill. What was interesting to me is why attention mechanism should be even considered here in the first place, and it turns out the symmetry invariance that we want to capture actually lead to deepset models, which we should expect to work very well. We can simply use ridge regression for this though, and transformers work as well and they do in context learning very well. So we are going to compare the four, and try to understand graph neural networks (this explains the symmetry of transformers). This will be a productive task where we learn the important principle "symmetry guides architecture" and see how transformers follow this principle. We "thus" also see why they are good at in context learning. 
+
+## Step 3 — tokens
+
+`tokenize(x, y)` in `data.py`: each token has $d+1$ slots; x-token $= [x, 0]$, y-token $= [0,\dots,0, y]$; interleaved $x_1, y_1, x_2, y_2, \dots$ → shape `(batch, 2n, d+1)` = `(B, 32, 5)`. Position is *not* a slot — it's added as a learned positional embedding inside the model (step 5). Prediction of $y_i$ is read at the $x_i$ token.
+
+**Check passed:** printed one sequence ($n=3$): rows alternate x-token, y-token in the right order, values match `x` and `y`.
