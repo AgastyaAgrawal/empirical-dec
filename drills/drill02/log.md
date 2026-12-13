@@ -42,3 +42,17 @@ Before we train an architecture to the parsed data to do our prediction task, we
 - **Predict 0** ("learned nothing"): ≈ 1.01 at every position (range 1.00–1.05 = sampling noise; y² is heavy-tailed, SE ≈ 0.02 with 10k seqs).
 - **Ridge, λ = dσ² = 0.04** (Bayes-optimal = posterior mean of w): 1.05 at pos 1 (no examples, ŵ = 0, same as predict 0) → 0.31 at pos 4 → 0.13 at pos 5 (first with ≥ d examples) → 0.014 at pos 16. Doesn't reach σ² = 0.01: with 15 examples ŵ is still uncertain, ≈ σ²(1 + d/(n−d−1)) ≈ 0.014.
 - **Check:** λ = dσ² beats λ/10 and 10λ (mean MSE 0.191 vs 0.201, 0.212) — consistent with it being optimal.
+
+## Step 5 — model
+
+`model.py`: `Transformer(d=4, n=16, width=64, n_heads=4, n_layers=2)`, 102,593 params. Linear embed (5 → 64) + learned positional embedding (32 × 64) → 2 pre-LayerNorm blocks (causal multi-head attention + GELU MLP 4×width, residuals) → final LayerNorm → Linear(64 → 1). Prediction of $y_i$ = output at the $x_i$ token (`out[:, ::2]`), shape `(B, 16)`.
+
+**Leak test passed** (untrained model, add 10 to one input):
+- perturb $y_7$ → preds 0..7 unchanged, preds 8+ changed (model can't see the answer it predicts, but does use it later).
+- perturb $x_7$ → preds 0..6 unchanged, pred 7 changed.
+- Sanity of the test itself: reading at y-tokens instead (`out[:, 1::2]`) fails it — pred 7 moves when $y_7$ changes.
+
+## Step 6 — untrained model vs predict-0
+
+`untrained.py`, figure `figures/untrained.png`. Untrained preds: mean −0.06, std 0.33, uncorrelated with y (scatter is a blob).
+Overall MSE: untrained **1.140** vs predict-0 **1.019** — not equal, but exactly explained: preds are independent of y, so MSE = E[y²] + E[pred²] = 1.019 + (0.333² + 0.062²) = 1.134 ✓. Flat across positions, as expected (no context use).
