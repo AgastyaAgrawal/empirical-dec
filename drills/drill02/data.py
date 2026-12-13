@@ -13,7 +13,7 @@ def sample(batch, n=N, d=D, sigma=SIGMA):
 
 def tokenize(x, y):
     b, n, d = x.shape
-    tokens = torch.zeros(b, n, 2, d + 1)
+    tokens = torch.zeros(b, n, 2, d + 1, device=x.device)
     tokens[:, :, 0, :d] = x
     tokens[:, :, 1, d] = y
     return tokens.reshape(b, 2 * n, d + 1)
