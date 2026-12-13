@@ -45,6 +45,8 @@ Before we train an architecture to the parsed data to do our prediction task, we
 
 ## Step 5 — model
 
+We are going to be using a transformer to predict the $w$ (so actually, these are our statistical models in this experiment). We built that. 
+
 `model.py`: `Transformer(d=4, n=16, width=64, n_heads=4, n_layers=2)`, 102,593 params. Linear embed (5 → 64) + learned positional embedding (32 × 64) → 2 pre-LayerNorm blocks (causal multi-head attention + GELU MLP 4×width, residuals) → final LayerNorm → Linear(64 → 1). Prediction of $y_i$ = output at the $x_i$ token (`out[:, ::2]`), shape `(B, 16)`.
 
 **Leak test passed** (untrained model, add 10 to one input):
@@ -52,7 +54,17 @@ Before we train an architecture to the parsed data to do our prediction task, we
 - perturb $x_7$ → preds 0..6 unchanged, pred 7 changed.
 - Sanity of the test itself: reading at y-tokens instead (`out[:, 1::2]`) fails it — pred 7 moves when $y_7$ changes.
 
+
+
 ## Step 6 — untrained model vs predict-0
 
+We now compare the model against the predict-0 baseline before the training process starts, so we actually see the improvement it makes. It is suprisingly close to predict-0, and the reason found out is that the initialized weights are small. 
 `untrained.py`, figure `figures/untrained.png`. Untrained preds: mean −0.06, std 0.33, uncorrelated with y (scatter is a blob).
 Overall MSE: untrained **1.140** vs predict-0 **1.019** — not equal, but exactly explained: preds are independent of y, so MSE = E[y²] + E[pred²] = 1.019 + (0.333² + 0.062²) = 1.134 ✓. Flat across positions, as expected (no context use).
+
+## Step 7 — memorise one batch
+
+`overfit.py`: one fixed batch of 8 sequences (128 targets), Adam lr 1e-3, 2000 steps (~9 s CPU).
+**Passed:** loss 1.10 → 0.0026 (step 100) → 4e-8 (step 300) → ~1e-14 (float32 precision). Loop, loss, gradients and wiring work.
+Two blips (steps ~320 and ~1180, loss jumps up to ~1e-2–1e0, recovers in ~200–300 steps): Adam near zero loss — gradients ~0 make its second-moment estimate tiny, so one small gradient produces a large step. Harmless here.
+On the 10k eval set the memorised model scores 1.42 — *worse* than predict-0 (1.02), flat across positions; ridge averages 0.19. Memorising ≠ learning (`figures/overfit.png`). Train loss below the ridge floor isn't a contradiction: ridge is optimal on *new* sequences; here the model has memorised these 128 targets, noise included.
