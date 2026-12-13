@@ -31,3 +31,14 @@ I am going to be doing more this drill. What was interesting to me is why attent
 `tokenize(x, y)` in `data.py`: each token has $d+1$ slots; x-token $= [x, 0]$, y-token $= [0,\dots,0, y]$; interleaved $x_1, y_1, x_2, y_2, \dots$ → shape `(batch, 2n, d+1)` = `(B, 32, 5)`. Position is *not* a slot — it's added as a learned positional embedding inside the model (step 5). Prediction of $y_i$ is read at the $x_i$ token.
 
 **Check passed:** printed one sequence ($n=3$): rows alternate x-token, y-token in the right order, values match `x` and `y`.
+
+## Step 4 — baselines
+
+Before we train an architecture to the parsed data to do our prediction task, we must first decide on baselines (we shoul do it beforehand to not be involved with biases). The first baseline checks whether the model is still unlearned, so it just predicts 0 every time. The second baseline does ridge regression. It turns out that the optimal predictor (bayesian makes sense) is actually the solution to ridge regression. So we check against these two baselines. The figures are there and the numbers are as below. 
+
+
+`baselines.py`, fixed eval set: 10k sequences, seed 1234 (reuse for every later eval). Figure: `figures/baselines.png`.
+
+- **Predict 0** ("learned nothing"): ≈ 1.01 at every position (range 1.00–1.05 = sampling noise; y² is heavy-tailed, SE ≈ 0.02 with 10k seqs).
+- **Ridge, λ = dσ² = 0.04** (Bayes-optimal = posterior mean of w): 1.05 at pos 1 (no examples, ŵ = 0, same as predict 0) → 0.31 at pos 4 → 0.13 at pos 5 (first with ≥ d examples) → 0.014 at pos 16. Doesn't reach σ² = 0.01: with 15 examples ŵ is still uncertain, ≈ σ²(1 + d/(n−d−1)) ≈ 0.014.
+- **Check:** λ = dσ² beats λ/10 and 10λ (mean MSE 0.191 vs 0.201, 0.212) — consistent with it being optimal.
