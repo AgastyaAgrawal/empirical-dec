@@ -4,10 +4,10 @@ import matplotlib.pyplot as plt
 D, N, SIGMA = 4, 16, 0.1
 
 
-def sample(batch, n=N, d=D, sigma=SIGMA):
-    w = torch.randn(batch, d) / d**0.5
-    x = torch.randn(batch, n, d)
-    y = (x @ w.unsqueeze(-1)).squeeze(-1) + sigma * torch.randn(batch, n)
+def sample(batch, n=N, d=D, sigma=SIGMA, device="cpu"):
+    w = torch.randn(batch, d, device=device) / d**0.5
+    x = torch.randn(batch, n, d, device=device)
+    y = (x @ w.unsqueeze(-1)).squeeze(-1) + sigma * torch.randn(batch, n, device=device)
     return x, y, w
 
 
