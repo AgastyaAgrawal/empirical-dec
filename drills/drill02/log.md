@@ -87,3 +87,28 @@ On the 10k eval set the memorised model scores 1.42 — *worse* than predict-0 (
 - Never below ridge ✓ (no leak). Train ≈ eval ✓ (fresh data, nothing to overfit).
 
 **Open:** is the end of the curve shaped by the lr schedule? → control run with constant lr for 100k steps.
+
+## Step 9 — learning-rate sweep
+
+**Setup** (`sweep.py`, Colab T4, commit 28df40b): 4 runs, 100k steps, batch 64, width 64, seed 0, same fixed eval set. Three learning rates with cosine decay — 3e-4, 1e-3 (= main run, reused), 3e-3 — plus a control at 1e-3 with a constant learning rate. Figure `figures/lr_sweep.png`.
+
+**Results** (final eval MSE; ridge/optimal 0.191, predict-0 1.019):
+
+| run | final eval |
+|---|---|
+| lr 3e-4, cosine | 0.217 |
+| lr 1e-3, cosine (main) | 0.210 |
+| lr 3e-3, cosine | 0.213 |
+| lr 1e-3, constant | 0.213 |
+
+**Choice: lr 1e-3, constant.** All four give similar results, so I pick the simplest. Not certain — differences are 0.003–0.007 and I haven't checked seed-to-seed variation.
+
+**Control:** the flat end of the main run is not just the decay — constant lr ends in the same place (0.213 vs 0.210).
+
+**Observations:**
+- Every run drops rapidly very early in training.
+- There are more stages later on than the initial one: lr 3e-3 sits on a plateau at ~0.30 until ~20k steps, then drops suddenly; the constant-lr run has a sudden drop at ~52k; the main run a kink at ~70k.
+- Per position, all runs have the same shape: optimal at positions 1–3, worst at position 7 (~2.1–2.4× ridge); lr 3e-4 is clearly worst at later positions.
+- The remaining gap to optimal is not really about tuning the learning rate. Perhaps it needed more training, a larger batch, other hyperparameters tuned, or it is a capacity issue. Not pursuing it further here for now.
+
+**Checkpoints:** in Drive (`MyDrive/empirical-dec/drill02/checkpoints`); local download failed, to fetch later.
