@@ -1,5 +1,5 @@
-import sys
 import torch
+import numpy as np
 import matplotlib.pyplot as plt
 from model import Transformer
 from data import sample
@@ -37,24 +37,33 @@ def train(lr=1e-3, width=64, seed=0, steps=100_000, batch=64, eval_every=200, ck
     return model, log
 
 
-def plot(log, name):
+def plot(log, name, k=1000):
     xe, ye, _ = eval_set()
     z, r = zero_mse(xe, ye), ridge_mse(xe, ye)
-    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.5))
-    a.plot(range(1, len(log["train"]) + 1), log["train"], alpha=0.3, lw=0.5, label="train (batch of 64, fresh)")
-    a.plot([s + 1 for s in log["step"]], log["eval"], "k-", label="eval (10k fixed seqs)")
-    a.axhline(z.mean(), color="C0", ls="--", label="predict 0")
-    a.axhline(r.mean(), color="C1", ls="--", label="ridge (optimal)")
-    a.set(xlabel="step + 1", ylabel="MSE (avg over positions)", xscale="log", yscale="log", title="Training run")
-    a.legend()
+    t = np.array(log["train"])
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(17, 4.8))
+
+    for ax in (a, b):
+        ax.plot(t, lw=0.3, alpha=0.4, color="C0", label="train loss per step (64 fresh seqs)")
+        ax.axhline(z.mean(), color="gray", ls="--", label=f"predict 0 ({z.mean():.2f})")
+        ax.axhline(r.mean(), color="C1", ls="--", label=f"ridge, optimal ({r.mean():.2f})")
+        ax.set(xlabel="step", ylabel="MSE", ylim=(0, 1.5))
+    a.plot(range(k - 1, len(t)), np.convolve(t, np.ones(k) / k, "valid"), color="C0", lw=2, label=f"train loss, avg of last {k} steps")
+    a.set(xlim=(0, len(t)), title=f"Training loss (full run, final eval {log['eval'][-1]:.3f})")
+    b.plot(log["step"], log["eval"], "ko-", ms=3, lw=1, label="eval loss (10k fixed seqs)")
+    b.set(xlim=(0, 2000), title="Zoom: first 2000 steps (plateau, then drop)")
+    a.legend(fontsize=8); b.legend(fontsize=8)
+
     pos = range(1, len(z) + 1)
-    b.plot(pos, z, "o--", color="C0", label="predict 0")
-    b.plot(pos, r, "o--", color="C1", label="ridge (optimal)")
+    c.plot(pos, z, "o--", color="gray", label="predict 0")
+    c.plot(pos, r, "o--", color="C1", label="ridge (optimal)")
     for s in [0, 200, 400, 1000, 10000, log["step"][-1]]:
-        i = log["step"].index(s)
-        b.plot(pos, log["eval_pos"][i], "-", label=f"model @ step {s}")
-    b.set(xlabel="position i", ylabel="eval MSE", yscale="log", title="Per-position error during training")
-    b.legend(fontsize=8)
+        c.plot(pos, log["eval_pos"][log["step"].index(s)], "-", label=f"model @ step {s}")
+    ticks = [0.01, 0.03, 0.1, 0.3, 1.0]
+    c.set(xlabel="position i (predicting $y_i$ from $i-1$ examples)", ylabel="eval MSE (log scale)", yscale="log",
+          title="Error at each position vs baselines")
+    c.set_yticks(ticks, labels=[str(v) for v in ticks])
+    c.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(f"figures/{name}.png", dpi=150)
 

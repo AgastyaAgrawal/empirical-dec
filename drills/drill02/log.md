@@ -81,3 +81,5 @@ On the 10k eval set the memorised model scores 1.42 — *worse* than predict-0 (
 - Odd: small uptick at position 16 at intermediate steps. Not explained.
 
 **Rerun on Colab T4 (commit b858f29):** 2 min 35 s vs ~13 min on M3 CPU (~5×). Different RNG stream (GPU) → effectively a second seed; same picture (plateau to ~200, drop 200–400, ~0.24 at 20k, still falling). `figures/main.png` is now the Colab run. Checkpoints backed up to Drive (`MyDrive/empirical-dec/drill02/checkpoints`).
+
+I have used the cosine decay for Adam Learning Rate for stabilization. 
