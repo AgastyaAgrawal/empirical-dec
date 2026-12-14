@@ -8,13 +8,16 @@ from baselines import eval_set, zero_mse, ridge_mse
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def train(lr=1e-3, width=64, seed=0, steps=100_000, batch=64, eval_every=200, ckpt_every=2000, name="run"):
+def train(lr=1e-3, schedule="cosine", width=64, seed=0, steps=100_000, batch=64, eval_every=200, ckpt_every=2000, name="run"):
     xe, ye, _ = eval_set()
     xe, ye = xe.to(DEVICE), ye.to(DEVICE)
     torch.manual_seed(seed)
     model = Transformer(width=width).to(DEVICE)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps)
+    if schedule == "cosine":
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps)
+    else:
+        sched = torch.optim.lr_scheduler.ConstantLR(opt, factor=1.0)
     log = {"step": [], "train": [], "eval": [], "eval_pos": []}
     for step in range(steps + 1):
         if step % eval_every == 0:
