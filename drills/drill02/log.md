@@ -112,3 +112,18 @@ On the 10k eval set the memorised model scores 1.42 — *worse* than predict-0 (
 - The remaining gap to optimal is not really about tuning the learning rate. Perhaps it needed more training, a larger batch, other hyperparameters tuned, or it is a capacity issue. Not pursuing it further here for now.
 
 **Checkpoints:** in Drive (`MyDrive/empirical-dec/drill02/checkpoints`); local download failed, to fetch later.
+
+## Step 11 — width drill: framing (written before the runs)
+
+**Question:** how does the model's error above optimal shrink as the model gets wider?
+
+**Experiment** (`width_sweep.py`): widths 16, 32, 64, 128 (doubling) × seeds 0, 1 = 8 runs. Everything else fixed: lr 1e-3 constant (step-9 choice), 100k steps, batch 64, 2 layers, 4 heads. Parameters: 7,217 / 26,721 / 102,593 / 401,793. Run on Colab T4, two seeds in parallel.
+
+1. **Quantity:** log(model loss / ridge loss) — scale free; 0 = optimal.
+2. **Prediction:** first said it goes to 0 — too strong to check with only 4 widths. New prediction: each run plateaus above optimal, and the plateau height falls as width increases, hopefully as a power law.
+   **Model to fit:** log(quantity) against log(parameters), straight line. Since L/L* is close to 1, log(L/L*) ≈ (L − L*)/L*, the relative excess error — so this is fitting relative excess error ∝ parameters^(−α), the standard scaling-law form.
+3. **Confounders:** training budget (wider models may need a different number of steps); maybe another developmental change later in training; the learning rate (1e-3 was chosen at width 64, other widths may prefer a different lr).
+4. **"No":** the quantity does not decrease as width increases.
+5. **Scope:** intended to cover this task, any d, any depth, widths in a geometric progression, ≥100k steps. Not that I will be able to check against this claim — the evidence is this model only (d = 4, depth 2, widths 16–128, 100k steps).
+
+**Loss used:** final eval MSE (fixed 10k seqs), averaged over the 16 positions. Keep in mind: may switch to a running average of the last 10 evals, since the final value bounces (not sure why yet).
