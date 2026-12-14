@@ -71,15 +71,19 @@ On the 10k eval set the memorised model scores 1.42 — *worse* than predict-0 (
 
 ## Step 8 — real training run
 
-`train.py`: `train(lr, width, seed, steps, ...)` — fresh batch of 64 each step, Adam lr 1e-3, width 64, 20k steps (~10 min CPU, ~33 steps/s). Eval on fixed 10k set every 200 steps; checkpoints every 2k steps + metrics in `checkpoints/main_*` (gitignored, 4.6 MB). Figure `figures/main.png` (log x-axis — linear axis hid the stage).
+`train.py`: `train(lr, width, seed, steps, ...)` — fresh batch of 64 sequences each step (no epochs: data never repeats), Adam, width 64. Eval on the fixed 10k set every 200 steps; checkpoints every 2k steps + metrics in `checkpoints/main_*` (gitignored; backed up to Drive `MyDrive/empirical-dec/drill02/checkpoints`, zip downloaded locally). Runs on Colab T4: I write + push here, pull + run on Colab, push figures back.
 
-- **Stage 1 (steps 0–~250): plateau at predict-0.** Eval 1.14 → 1.02 by step 200, and the step-200 per-position curve sits exactly on predict-0: model learned "output ≈ 0", ignores context.
-- **Sudden drop (~250–400):** eval 1.02 → 0.54. Starts using context — at step 400 positions 2–5 improve, later positions flat at ~0.45.
-- **Slow phase (400–20k):** 0.36 (1k) → 0.30 (3k) → 0.25 (10k) → **0.241** (20k). Still decreasing at 20k → undertrained.
-- **vs optimal at 20k:** near ridge at positions 1–3; gap grows with position — pos 16: 0.039 vs ridge 0.014 (≈2.7×). Model's hardest job is using *many* examples well.
-- Never below ridge ✓ (no leak). Train ≈ eval (fresh data → no overfitting) ✓.
-- Odd: small uptick at position 16 at intermediate steps. Not explained.
+**History.** First run: 20k steps, constant lr 1e-3 (CPU ~13 min; Colab T4 rerun 2.5 min, same picture). Ended at eval 0.241, still falling → undertrained.
+**Final run (commit daf0643):** 100k steps, lr 1e-3 with **cosine decay** to 0 (~13 min on T4). Why decay: each step's gradient is noisy (64 random sequences), so with a fixed lr the weights keep jittering and the loss sits at a noise floor; shrinking the lr lets it settle.
 
-**Rerun on Colab T4 (commit b858f29):** 2 min 35 s vs ~13 min on M3 CPU (~5×). Different RNG stream (GPU) → effectively a second seed; same picture (plateau to ~200, drop 200–400, ~0.24 at 20k, still falling). `figures/main.png` is now the Colab run. Checkpoints backed up to Drive (`MyDrive/empirical-dec/drill02/checkpoints`).
+**Results** (`figures/main.png`):
+- **Stage (steps 0–~250): plateau at predict-0.** Eval 1.14 → 1.00 by step 200; step-200 per-position curve lies on predict-0 → model outputs ≈ 0, ignores context.
+- **Sudden drop (~250–400):** eval 1.00 → 0.52 — starts using context (positions 2–5 first).
+- **Slow phase:** 0.35 (1k) → 0.28 (5k) → 0.24 (20k) → 0.23 (40k) → 0.22 (60k) → 0.21 (80k) → **0.210** (100k). Ridge (optimal) 0.191, predict-0 1.019. Gap to optimal 0.019 (was 0.050 at 20k).
+- **Converged?** Flat over the last 10k steps (0.2104 → 0.2102), but that is partly forced by lr → 0. Before the decay finished it was still falling ~0.01 per 20k steps → probably not fully converged.
+- **Per position (final vs ridge):** equal at positions 1–3; worst at **positions 6–8 (~2× ridge)**, right after the model has seen d = 4 examples, where ridge drops fastest; 1.3× at position 16.
+- **Per sequence** (`per_sequence.py`, `figures/per_sequence.png`): per-sequence MSE ranges ~0.02–2; harder when ‖w‖² is large (bigger y → bigger errors) for model and ridge alike. Model is slightly worse across the board (median 0.154 vs 0.136), not much worse on a few.
+- **Why the train curve is so noisy:** each step averages 64 sequences from that wide distribution → expected spread std/√64 = 0.192/8 ≈ 0.024, matching the band. Measurement noise, not unstable training (eval on 10k is smooth).
+- Never below ridge ✓ (no leak). Train ≈ eval ✓ (fresh data, nothing to overfit).
 
-I have used the cosine decay for Adam Learning Rate for stabilization. 
+**Open:** is the end of the curve shaped by the lr schedule? → control run with constant lr for 100k steps.
