@@ -8,12 +8,13 @@ from baselines import eval_set, zero_mse, ridge_mse
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def train(lr=1e-3, width=64, seed=0, steps=20_000, batch=64, eval_every=200, ckpt_every=2000, name="run"):
+def train(lr=1e-3, width=64, seed=0, steps=100_000, batch=64, eval_every=200, ckpt_every=2000, name="run"):
     xe, ye, _ = eval_set()
     xe, ye = xe.to(DEVICE), ye.to(DEVICE)
     torch.manual_seed(seed)
     model = Transformer(width=width).to(DEVICE)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps)
     log = {"step": [], "train": [], "eval": [], "eval_pos": []}
     for step in range(steps + 1):
         if step % eval_every == 0:
@@ -28,6 +29,7 @@ def train(lr=1e-3, width=64, seed=0, steps=20_000, batch=64, eval_every=200, ckp
         opt.zero_grad()
         loss.backward()
         opt.step()
+        sched.step()
         log["train"].append(loss.detach())
     log["eval_pos"] = torch.stack(log["eval_pos"])
     log["train"] = torch.stack(log["train"]).cpu().tolist()
@@ -48,7 +50,7 @@ def plot(log, name):
     pos = range(1, len(z) + 1)
     b.plot(pos, z, "o--", color="C0", label="predict 0")
     b.plot(pos, r, "o--", color="C1", label="ridge (optimal)")
-    for s in [0, 200, 400, 1000, 3000, 20000]:
+    for s in [0, 200, 400, 1000, 10000, log["step"][-1]]:
         i = log["step"].index(s)
         b.plot(pos, log["eval_pos"][i], "-", label=f"model @ step {s}")
     b.set(xlabel="position i", ylabel="eval MSE", yscale="log", title="Per-position error during training")
