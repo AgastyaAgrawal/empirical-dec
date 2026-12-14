@@ -14,14 +14,18 @@ def zero_mse(x, y):
     return (y**2).mean(0)
 
 
-def ridge_mse(x, y, lam=LAM):
+def ridge_sq_err(x, y, lam=LAM):
     errs = []
     for i in range(y.shape[1]):
         X, Y = x[:, :i], y[:, :i]
         A = X.transpose(1, 2) @ X + lam * torch.eye(x.shape[-1])
         w_hat = torch.linalg.solve(A, (X.transpose(1, 2) @ Y.unsqueeze(-1))).squeeze(-1)
-        errs.append(((x[:, i] * w_hat).sum(-1) - y[:, i]).pow(2).mean())
-    return torch.stack(errs)
+        errs.append(((x[:, i] * w_hat).sum(-1) - y[:, i]).pow(2))
+    return torch.stack(errs, dim=1)
+
+
+def ridge_mse(x, y, lam=LAM):
+    return ridge_sq_err(x, y, lam).mean(0)
 
 
 if __name__ == "__main__":
