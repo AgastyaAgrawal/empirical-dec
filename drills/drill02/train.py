@@ -5,28 +5,32 @@ from model import Transformer
 from data import sample
 from baselines import eval_set, zero_mse, ridge_mse
 
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
 
 def train(lr=1e-3, width=64, seed=0, steps=20_000, batch=64, eval_every=200, ckpt_every=2000, name="run"):
     xe, ye, _ = eval_set()
+    xe, ye = xe.to(DEVICE), ye.to(DEVICE)
     torch.manual_seed(seed)
-    model = Transformer(width=width)
+    model = Transformer(width=width).to(DEVICE)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     log = {"step": [], "train": [], "eval": [], "eval_pos": []}
     for step in range(steps + 1):
         if step % eval_every == 0:
             with torch.no_grad():
                 pos = ((model(xe, ye) - ye) ** 2).mean(0)
-            log["step"].append(step); log["eval"].append(pos.mean().item()); log["eval_pos"].append(pos)
-            print(f"{name} step {step:6d}  train {loss.item() if step else float('nan'):.4f}  eval {pos.mean():.4f}", flush=True)
+            log["step"].append(step); log["eval"].append(pos.mean().item()); log["eval_pos"].append(pos.cpu())
+            print(f"[{DEVICE}] {name} step {step:6d}  train {loss.item() if step else float('nan'):.4f}  eval {pos.mean():.4f}", flush=True)
         if step % ckpt_every == 0:
             torch.save(model.state_dict(), f"checkpoints/{name}_step{step}.pt")
-        x, y, _ = sample(batch)
+        x, y, _ = sample(batch, device=DEVICE)
         loss = ((model(x, y) - y) ** 2).mean()
         opt.zero_grad()
         loss.backward()
         opt.step()
-        log["train"].append(loss.item())
+        log["train"].append(loss.detach())
     log["eval_pos"] = torch.stack(log["eval_pos"])
+    log["train"] = torch.stack(log["train"]).cpu().tolist()
     torch.save(log, f"checkpoints/{name}_log.pt")
     return model, log
 
