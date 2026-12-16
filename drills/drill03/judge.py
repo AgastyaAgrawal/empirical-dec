@@ -1,4 +1,7 @@
 # %%
+import re
+import string
+
 import pandas as pd
 from openai import OpenAI
 
@@ -19,8 +22,17 @@ def judge(prompt):
     return r.choices[0].message.content
 
 
+def parse(reply):
+    s = reply.strip().strip(string.punctuation + string.whitespace).upper()
+    if s in ("A", "B"):
+        return s
+    letters = set(re.findall(r"\b[AB]\b", reply))
+    return letters.pop() if len(letters) == 1 else "unparseable"
+
+
 # %%
 if __name__ == "__main__":
     df = pd.read_json("drills/drill03/data/sample.jsonl", lines=True)
     for _, row in df.iloc[[0, 1, 150]].iterrows():
-        print(f"[{row.subset}] chosen is A | raw reply: {judge(build_prompt(row, True))!r}")
+        reply = judge(build_prompt(row, True))
+        print(f"[{row.subset}] chosen is A | raw reply: {reply!r} -> {parse(reply)}")
