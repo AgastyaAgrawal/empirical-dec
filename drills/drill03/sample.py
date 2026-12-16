@@ -2,8 +2,8 @@
 from datasets import load_dataset
 import pandas as pd
 
-SUBSETS = ["helpful-base", "harmless-base"]
-N_PER_SUBSET = 150
+SUBSETS = ["helpful-base"]
+N_PER_SUBSET = 300
 SEED = 0
 
 
@@ -74,9 +74,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 bins = np.logspace(0, np.log10(df[["c_len", "r_len"]].max().max()), 45)
-fig, axes = plt.subplots(1, 2, figsize=(10, 3.5), sharey=True)
+fig, axes = plt.subplots(1, len(SUBSETS), figsize=(5 * len(SUBSETS), 3.5), sharey=True, squeeze=False)
 shown = df[(df[["c_len", "r_len"]].min(axis=1) > 0) & (df.c_response != df.r_response)]
-for ax, (s, g) in zip(axes, shown.groupby("subset")):
+for ax, (s, g) in zip(axes[0], shown.groupby("subset")):
     for col, label, color in [("c_len", "chosen", "#257de0"), ("r_len", "rejected", "#f47230")]:
         ax.hist(g[col], bins=bins, weights=np.full(len(g), 1 / len(g)), histtype="step", lw=2, color=color, label=f"{label} (median {g[col].median():.0f})")
     n_cut = (g[["c_len", "r_len"]].max(axis=1) > MAX_LEN).sum()
@@ -86,6 +86,6 @@ for ax, (s, g) in zip(axes, shown.groupby("subset")):
     ax.set(xscale="log", title=s, xlabel="reply length (chars)")
     ax.legend(frameon=False, loc="upper left")
     ax.spines[["top", "right"]].set_visible(False)
-axes[0].set_ylabel("fraction of replies")
+axes[0, 0].set_ylabel("fraction of replies")
 fig.tight_layout()
 fig.savefig("drills/drill03/figures/reply_lengths.png", dpi=150)
