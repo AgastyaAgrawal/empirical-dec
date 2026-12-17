@@ -4,3 +4,5 @@ __pycache__/
 projects/llc/blog/
 node_modules/
 drills/drill02/checkpoints
+projects/llc-width/checkpoints
+wandb/
