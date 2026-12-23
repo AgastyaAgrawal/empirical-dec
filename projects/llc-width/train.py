@@ -16,6 +16,12 @@ def run_name(width, lr, seed):
     return f"w{width}_lr{lr:g}_s{seed}"
 
 
+def load_log(name):
+    api = wandb.Api()
+    api.run(f"{api.default_entity}/llc-width/{name}").file("log.pt").download(root=f"checkpoints/{name}", replace=True)
+    return torch.load(f"checkpoints/{name}/log.pt")
+
+
 def train(lr, width, seed=0, steps=30_000, batch=64, eval_every=200):
     assert steps % eval_every == 0, "state is saved at evals, so steps must be a multiple of eval_every"
     name = run_name(width, lr, seed)
@@ -41,6 +47,7 @@ def train(lr, width, seed=0, steps=30_000, batch=64, eval_every=200):
         if start > steps:
             return model, log
     wandb.init(project="llc-width", id=name, name=name, resume="allow", config=config)
+    wandb.save(f"{run_dir}/log.pt", base_path=run_dir, policy="live")  # so the laptop can fetch it via load_log
 
     loss = torch.tensor(float("nan"))
     for step in range(start, steps + 1):
