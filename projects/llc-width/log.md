@@ -50,3 +50,43 @@ Principle: never run the same thing twice. Every run is saved so it can be reuse
 3. **Extend the winning runs** to a longer budget. With a constant LR and online data, extending is equivalent to a fresh longer run.
 4. **Stages + LLC analysis** on these runs: stages, LLC estimates, bias correction (ε → 0), intervals. Needs the sampler validated first (plan steps 3–4) and the eval-set size n decided. LLC results are cached, keyed by (run, step, ε, γ, nβ, n, chains), so nothing is recomputed.
 5. **Large-scale extension:** extend the runs further and add seeds (new runs, not extensions).
+
+## LR check (30k steps, seed 0)
+
+`lr_check.py`, figures `figures/lr_check.png` (curves) and `figures/lr_check_u.png` (loss vs LR). Quantity: eval MSE, mean of the last 10 evals (28k–30k). Sanity check: the lr 1e-3 runs match drill02's seed-0 width sweep to 3 decimals at every step checked, so the new pipeline did not change training.
+
+**Seed noise** (drill02 seeds 0 and 1, lr 1e-3, mean eval MSE over 28k–30k; one difference per width, so a crude estimate):
+
+| | w16 | w32 | w64 | w128 |
+|---|---|---|---|---|
+| \|seed 0 − seed 1\| | 0.001 | 0.004 | 0.003 | 0.010 |
+
+| width gap | w16→32 | w32→64 | w64→128 |
+|---|---|---|---|
+| seed 0 | 0.032 | 0.007 | 0.006 |
+| seed 1 | 0.037 | 0.006 | −0.007 |
+
+From w32 upward the seed noise is as large as the gap between widths (w64→w128 even changes sign), so at 30k steps with one seed, widths 32–128 can't be told apart by loss. Longer training and more seeds are both needed.
+
+**Criterion for an LR that "works"** (fixed before reading the extended grid): (1) it trains (leaves the predict-0 plateau, doesn't diverge), and (2) its last-10 mean is within 0.01 of the best LR at that width. 0.01 = the largest seed difference above; a finer tolerance can't be told apart from noise.
+
+**Results** (✗ = did not train, stuck at predict-0 ≈ 1.0):
+
+| width | 1e-4 | 3e-4 | 1e-3 | 3e-3 | 1e-2 |
+|---|---|---|---|---|---|
+| 16 | 0.410 | 0.308 | 0.277 | **0.269** | 0.271 |
+| 32 | 0.292 | 0.259 | 0.245 | **0.237** | 0.291 |
+| 64 | 0.241 | **0.238** | **0.238** | 0.249 | ✗ 1.018 |
+| 128 | 0.240 | **0.226** | 0.232 | ✗ 0.935 | ✗ 1.018 |
+
+Every width's best LR is bracketed (higher on both sides; at w16 the right side is nearly flat, within noise). LRs that work: w16 {1e-3, 3e-3, 1e-2}, w32 {1e-3, 3e-3}, w64 {1e-4, 3e-4, 1e-3} (3e-3 misses by 0.001), w128 {3e-4, 1e-3}.
+
+- The working range slides to smaller LRs as width grows; **1e-3 is the only LR that works at every width.**
+- The largest LR that trains at all falls with width (1e-2 fails from w64, 3e-3 fails at w128); w32 at 1e-2 and w64 at 3e-3 sat on a plateau for 7–12k steps before dropping.
+- Ranking is for a 30k budget; small LRs are still falling, so the range may shift toward smaller LRs with longer training. Re-check after extending.
+
+## Decisions
+
+- LR: constant 1e-3 at every width (re-check after extending).
+- Metric: eval MSE (no q).
+- LLC loss: MSE, with nβ calibrated as a hyperparameter. The true λ is unchanged by rescaling the loss, but the estimate is not (50 × MSE acts like 50 × nβ). The σ = 0.1 Gaussian NLL assumes prediction noise σ² = 0.01, while the prediction task itself is much noisier (even Bayes-optimal ridge has MSE 1.05 → 0.014 across positions, 0.19 on average), so it would build in the wrong scale.
