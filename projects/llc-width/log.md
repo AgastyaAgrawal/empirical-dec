@@ -101,3 +101,19 @@ Every width's best LR is bracketed (higher on both sides; at w16 the right side 
 | blog | 4.89 | 4.83 | 5.46 | 8.71 |
 
 Every value agrees with the blog within about 1.5 combined SEM, with the same upward bias as ε grows. Passed: the estimator is fine.
+
+## Claims and assumptions for the LLC comparison
+
+**Estimand.** The true local learning coefficient λ at each width's final weights w\* (300k steps, lr 1e-3). λ is the coefficient of log n in the Bayes free energy, Fₙ ≈ n·Lₙ(w\*) + λ·log n (Watanabe, *Algebraic Geometry and Statistical Learning Theory*, 2009; local version: Lau et al., AISTATS 2025). Comparing learning coefficients across different models is what singular-learning-theory model selection does (WBIC, Watanabe JMLR 2013; singular BIC, Drton & Plummer JRSS-B 2017), so comparing λ across widths is meaningful.
+
+**Assumptions.**
+- (a) w\* is at, or close to, a local minimum of the population loss (the loss has plateaued: every width moved ≤ 0.001 over the last 30k steps).
+- (b) n = 10k independent sequences, and each sample's loss is the whole-sequence loss (sum over 16 positions), so nβ = 16·n/log n ≈ 17,400.
+- (c) The model can't exactly represent the Bayes-optimal predictor (it stays ~8% above ridge), i.e. it's unrealizable; Watanabe's theory covers this under an extra condition (*Mathematical Theory of Bayesian Statistics*, 2018), assumed to hold.
+- (d) The SGLD estimator works across model sizes: validated by Lau et al. (AISTATS 2025) on deep linear networks from 1k to 100M parameters, and our implementation reproduces the blog's linear regression. Caveat: deep linear networks are not transformers.
+
+**Estimator bias and how each part is handled.**
+- Step size ε: SGLD long-run averages have bias proportional to ε under smoothness and mixing conditions (Vollmer, Zygalakis & Teh, JMLR 2016), so the ε-dependent bias is removed by extrapolating λ̂ to ε → 0. Whether λ̂ is in fact linear in ε at small ε is checked per width, not assumed.
+- Leash γ: not removed by ε → 0 (blog: the ε → 0 limit was 4.89 against a true 5). It may depend on width, so it is measured: γ ∈ {30, 100, 300} at w16 and w128.
+- Chains not settled, or w\* not a minimum: checked on the chain traces (must rise and flatten after burn-in, and not drift below L(w\*)).
+- nβ and γ define what is being estimated, so they are the same at every width; ε, steps, burn-in, chains and batch only affect accuracy and may differ per width.
