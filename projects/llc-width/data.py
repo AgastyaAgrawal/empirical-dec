@@ -13,10 +13,9 @@ def sample(batch, n=N, d=D, sigma=SIGMA, device="cpu"):
 
 def tokenize(x, y):
     b, n, d = x.shape
-    tokens = torch.zeros(b, n, 2, d + 1, device=x.device)
-    tokens[:, :, 0, :d] = x
-    tokens[:, :, 1, d] = y
-    return tokens.reshape(b, 2 * n, d + 1)
+    x_tok = torch.cat([x, torch.zeros_like(x[..., :1])], -1)
+    y_tok = torch.cat([torch.zeros_like(x), y.unsqueeze(-1)], -1)
+    return torch.stack([x_tok, y_tok], 2).reshape(b, 2 * n, d + 1)
 
 
 if __name__ == "__main__":
