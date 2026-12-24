@@ -90,3 +90,14 @@ Every width's best LR is bracketed (higher on both sides; at w16 the right side 
 - LR: constant 1e-3 at every width (re-check after extending).
 - Metric: eval MSE (no q).
 - LLC loss: MSE, with nβ calibrated as a hyperparameter. The true λ is unchanged by rescaling the loss, but the estimate is not (50 × MSE acts like 50 × nβ). The σ = 0.1 Gaussian NLL assumes prediction noise σ² = 0.01, while the prediction task itself is much noisier (even Bayes-optimal ridge has MSE 1.05 → 0.014 across positions, 0.19 on average), so it would build in the wrong scale.
+
+## LLC estimator check (plan step 4)
+
+`llc.py` (`estimate_llc`): the blog's SGLD estimator, with all chains run in parallel (vmap) and each chain drawing its own minibatches; MSE loss. Checked with `check_llc_linreg.py` on the blog's linear regression (n = 10k, d = 10, σ = 0.5, true λ = d/2 = 5; γ = 100, batch 256, 4000 steps, burn 1000, 8 chains; nβ = n/log n, divided by 2σ² because the blog's loss was the Gaussian NLL = MSE/(2σ²)):
+
+| ε | 3e-6 | 1e-5 | 3e-5 | 1e-4 |
+|---|---|---|---|---|
+| λ̂ (± SEM) | 4.77 ± 0.28 | 5.24 ± 0.27 | 5.97 ± 0.28 | 8.32 ± 0.28 |
+| blog | 4.89 | 4.83 | 5.46 | 8.71 |
+
+Every value agrees with the blog within about 1.5 combined SEM, with the same upward bias as ε grows. Passed: the estimator is fine.
