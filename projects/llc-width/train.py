@@ -16,8 +16,8 @@ def run_name(width, lr, seed):
     return f"w{width}_lr{lr:g}_s{seed}"
 
 
-def load_log(name):
-    api = wandb.Api()
+def load_log(name, api=None):
+    api = api or wandb.Api()
     api.run(f"{api.default_entity}/llc-width/{name}").file("log.pt").download(root=f"checkpoints/{name}", replace=True)
     return torch.load(f"checkpoints/{name}/log.pt")
 

@@ -1,9 +1,11 @@
 import matplotlib.pyplot as plt
 import torch
+import wandb
 from baselines import eval_set, zero_mse, ridge_mse
 from extend import RUNS
 from train import load_log, run_name
 
+api = wandb.Api()
 xe, ye, _ = eval_set()
 z, r = zero_mse(xe, ye), ridge_mse(xe, ye)
 pos = range(1, len(r) + 1)
@@ -12,7 +14,7 @@ fig, (a, b) = plt.subplots(1, 2, figsize=(13, 4.8))
 a.plot(pos, z, "o--", color="gray", ms=3, label="predict 0")
 a.plot(pos, r, "o--", color="k", ms=3, label="ridge (optimal)")
 for w, lr in RUNS:
-    log = load_log(run_name(w, lr, 0))
+    log = load_log(run_name(w, lr, 0), api)
     final = torch.stack(log["eval_pos"][-10:]).mean(0)
     label = f"w{w}, lr {lr:g} (step {log['step'][-1] // 1000}k, last 10 evals)"
     a.plot(pos, final, "o-", ms=3, label=label)
