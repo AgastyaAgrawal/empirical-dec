@@ -14,6 +14,6 @@ Some drills and projects for building empirical ML research skills. Each folder 
 
 | Project | Versions |
 |---|---|
-| [Alignment Entanglement Effect](projects/alignment-entanglement/) | [V1 (LessWrong post)](https://www.lesswrong.com/posts/EkuGSFCDQJr4qnXZK/uncovering-unfaithful-cot-in-deceptive-models-2), [V2](projects/alignment-entanglement/AEE_V2.pdf), [V3](projects/alignment-entanglement/AEE_V3.pdf) |
+| [Alignment Entanglement Effect](projects/alignment-entanglement/) | [V1](projects/alignment-entanglement/AEE_V1.pdf) ([LessWrong post](https://www.lesswrong.com/posts/EkuGSFCDQJr4qnXZK/uncovering-unfaithful-cot-in-deceptive-models-2)), [V2](projects/alignment-entanglement/AEE_V2.pdf), [V3](projects/alignment-entanglement/AEE_V3.pdf) |
 
 README to be updated properly
