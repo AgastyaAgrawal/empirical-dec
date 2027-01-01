@@ -117,3 +117,9 @@ Every value agrees with the blog within about 1.5 combined SEM, with the same up
 - Leash γ: not removed by ε → 0 (blog: the ε → 0 limit was 4.89 against a true 5). It may depend on width, so it is measured: γ ∈ {30, 100, 300} at w16 and w128.
 - Chains not settled, or w\* not a minimum: checked on the chain traces (must rise and flatten after burn-in, and not drift below L(w\*)).
 - nβ and γ define what is being estimated, so they are the same at every width; ε, steps, burn-in, chains and batch only affect accuracy and may differ per width.
+
+## LLC calibration, round 1 (failed the settling check) and the adopted procedure
+
+First calibration (`calibrate.py`: 4 widths × ε ∈ {1e-7 … 1e-5}, γ ∈ {30, 100, 300} at w16/w128, 2,000 steps, 500 burn-in, 8 chains; figures `llc_traces.png`, `llc_vs_eps.png`): **none of the 40 λ̂ values is usable.** The chains were still climbing after burn-in (post-burn-in mean loss higher in the second half in 39 of 40 estimates), and at ε = 1e-7 λ̂ did not depend on γ at all, so the chains had not yet felt the leash. In a flat direction the chain settles in about 2/(εγ) steps (e.g. 200,000 at ε = 1e-7, γ = 100, against 2,000 run), so a fixed-steps ε sweep confounds step-size error with non-settling and cannot be extrapolated to ε → 0.
+
+Adopted proposal (steps A–D of `calibration.md` §5, built on the procedure in §4): fix the definition (nβ ≈ 17,400, MSE summed per sequence, the 10k eval set, one γ for all widths); set ε from the sharpest curvature (ε·k_max ≈ 0.4, k_max = nβ·h_max + γ, h_max by power iteration); run length burn-in ≫ 2/(εγ); test ε by halving it at fixed ε × steps; sweep γ from large to small and report λ̂ as γ-dependent if it doesn't level off; choose settings from diagnostics before looking at λ̂ across widths.
